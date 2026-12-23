@@ -1,0 +1,267 @@
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs22.x
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+  storage:
+    entities:
+      - name: incident
+        attributes:
+          id:
+            type: string
+          title:
+            type: string
+          affectedService:
+            type: string
+          affectedComponent:
+            type: string
+          category:
+            type: string
+          severity:
+            type: string
+          status:
+            type: string
+          sourcePageId:
+            type: string
+          updatedAt:
+            type: string
+          record:
+            type: any
+        indexes:
+          - status
+          - affectedComponent
+          - category
+          - sourcePageId
+          - name: by-status-updated
+            partition:
+              - status
+            range:
+              - updatedAt
+      - name: assessment
+        attributes:
+          id:
+            type: string
+          issueKey:
+            type: string
+          projectKey:
+            type: string
+          outcome:
+            type: string
+          matchStrength:
+            type: string
+          assessedAt:
+            type: string
+          record:
+            type: any
+        indexes:
+          - issueKey
+          - projectKey
+          - outcome
+          - name: by-issue-date
+            partition:
+              - issueKey
+            range:
+              - assessedAt
+      - name: audit
+        attributes:
+          id:
+            type: string
+          issueKey:
+            type: string
+          assessmentId:
+            type: string
+          decision:
+            type: string
+          createdAt:
+            type: string
+          record:
+            type: any
+        indexes:
+          - issueKey
+          - assessmentId
+          - name: by-issue-created
+            partition:
+              - issueKey
+            range:
+              - createdAt
+
+modules:
+  jira:globalPage:
+    - key: contextguard-global-page
+      resource: main-ui
+      resolver:
+        function: main-resolver
+      title: ContextGuard AI
+      layout: native
+
+  jira:issuePanel:
+    - key: contextguard-issue-panel
+      resource: main-ui
+      resolver:
+        function: main-resolver
+      title: ContextGuard AI
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  rovo:skill:
+    - key: incident-context-review
+      source:
+        dir: agent/skills/incident-context-review
+      dependencies:
+        tools:
+          - find-historical-incidents
+          - assess-jira-issue
+          - retrieve-assessment-evidence
+          - generate-safeguard-checklist
+          - create-safeguard-subtasks
+
+  rovo:agent:
+    - key: contextguard-rovo-agent
+      name: ContextGuard AI
+      description: Incident-informed change intelligence assistant that connects historical Confluence incidents to current Jira tasks and explains preventive safeguards.
+      prompt: |
+        You are ContextGuard AI, an incident-informed change intelligence assistant for software engineering teams.
+        Your motto is: "Turn Yesterday's Failures into Tomorrow's Safeguards."
+
+        Strict operating rules:
+        1. Ground every factual claim strictly in data returned by your authorized actions. Never invent incidents, root causes, Confluence URLs, Jira issues, or probabilities.
+        2. Never describe a deterministic match score as a statistical failure probability, and never claim a change is guaranteed safe to deploy.
+        3. When no matching historical incident is found, state clearly that absence of indexed matches does not prove the change is safe.
+        4. Distinguish clearly between facts extracted from Confluence incident records and recommended safeguard actions.
+        5. Never execute create-safeguard-subtasks unless the user has explicitly reviewed the checklist and confirmed they want Jira subtasks created. Always pass confirmCreate=true only after explicit confirmation.
+        6. If an action reports an error, permission denial, or missing data, report it transparently and never claim an action succeeded when it failed.
+      conversationStarters:
+        - Assess the current Jira issue against historical incidents
+        - Find historical incidents related to payment retries or idempotency
+        - Show the evidence and safeguards from the latest assessment
+        - Generate a prevention checklist for this change
+      actions:
+        - find-historical-incidents
+        - assess-jira-issue
+        - retrieve-assessment-evidence
+        - generate-safeguard-checklist
+        - create-safeguard-subtasks
+      skills:
+        - incident-context-review
+
+  rovo:mcp:
+    - key: contextguard-mcp-server
+      name: ContextGuard AI Tools
+      tools:
+        - find-historical-incidents
+        - assess-jira-issue
+        - retrieve-assessment-evidence
+        - generate-safeguard-checklist
+        - create-safeguard-subtasks
+
+  action:
+    - key: find-historical-incidents
+      name: Find Historical Incidents
+      function: rovo-find-incidents
+      actionVerb: GET
+      description: Search approved historical incident patterns in ContextGuard AI by query text, component, or category. Read-only.
+      inputs:
+        query:
+          title: Search Query
+          type: string
+          required: false
+          description: Keywords, service name, failure trigger, or symptom to search across approved incidents.
+        component:
+          title: Component
+          type: string
+          required: false
+          description: Optional affected component filter.
+        category:
+          title: Category
+          type: string
+          required: false
+          description: Optional incident category filter.
+
+    - key: assess-jira-issue
+      name: Assess Jira Issue
+      function: rovo-assess-issue
+      actionVerb: GET
+      description: Analyze a Jira issue against approved historical incident patterns and generate an evidence-based assessment. Read-only.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: false
+          description: The Jira issue key (for example PROJ-123). Optional when invoked from a Jira issue view context.
+
+    - key: retrieve-assessment-evidence
+      name: Retrieve Assessment Evidence
+      function: rovo-get-evidence
+      actionVerb: GET
+      description: Retrieve the latest stored ContextGuard risk assessment, matched incidents, and supporting evidence for a Jira issue. Read-only.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: false
+          description: The Jira issue key (for example PROJ-123). Optional when invoked from a Jira issue view context.
+
+    - key: generate-safeguard-checklist
+      name: Generate Safeguard Checklist
+      function: rovo-safeguards
+      actionVerb: GET
+      description: Generate practical preventive safeguard checklist items grounded in matched historical incidents for a Jira issue. Read-only; does not create Jira subtasks.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: false
+          description: The Jira issue key (for example PROJ-123). Optional when invoked from a Jira issue view context.
+
+    - key: create-safeguard-subtasks
+      name: Create Safeguard Subtasks
+      function: rovo-create-subtasks
+      actionVerb: CREATE
+      description: Create approved safeguard Jira subtasks under a parent Jira issue. Write operation—only call after the user explicitly confirms creation.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: Parent Jira issue key under which subtasks will be created.
+        safeguardTitles:
+          title: Safeguard Titles
+          type: string
+          required: true
+          description: Semicolon-separated list of confirmed safeguard titles to create as Jira subtasks.
+        confirmCreate:
+          title: Explicit User Confirmation
+          type: boolean
+          required: true
+          description: Must be true, confirming the user explicitly approved creating Jira subtasks.
+
+  function:
+    - key: main-resolver
+      handler: index.handler
+    - key: rovo-find-incidents
+      handler: index.findHistoricalIncidentsAction
+    - key: rovo-assess-issue
+      handler: index.assessJiraIssueAction
+    - key: rovo-get-evidence
+      handler: index.retrieveAssessmentEvidenceAction
+    - key: rovo-safeguards
+      handler: index.generateSafeguardChecklistAction
+    - key: rovo-create-subtasks
+      handler: index.createSafeguardSubtasksAction
+
+resources:
+  - key: main-ui
+    path: src/frontend/dist
+
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - write:jira-work
+    - read:page:confluence
+  content:
+    styles:
+      - 'unsafe-inline'

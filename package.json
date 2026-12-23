@@ -1,0 +1,26 @@
+{
+  "name": "contextguard-ai",
+  "version": "1.0.0",
+  "description": "Incident-Informed Change Intelligence & Release Readiness Platform for Atlassian Forge",
+  "private": true,
+  "scripts": {
+    "build:ui": "npm --prefix src/frontend run build",
+    "build": "npm run typecheck && npm run build:ui",
+    "start:local": "node scripts/run-local.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "forge lint"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.1",
+    "@forge/kvs": "^2.1.5",
+    "@forge/resolver": "^2.0.2"
+  },
+  "devDependencies": {
+    "@forge/cli": "^16.2.0",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

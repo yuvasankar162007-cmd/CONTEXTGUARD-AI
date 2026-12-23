@@ -1,0 +1,31 @@
+{
+  "name": "contextguard-ai-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@atlaskit/banner": "^15.3.5",
+    "@atlaskit/button": "^25.8.6",
+    "@atlaskit/css-reset": "^8.4.11",
+    "@atlaskit/lozenge": "^17.0.15",
+    "@atlaskit/modal-dialog": "^17.5.2",
+    "@atlaskit/section-message": "^10.3.1",
+    "@atlaskit/tabs": "^21.3.2",
+    "@atlaskit/tokens": "^20.17.0",
+    "@forge/bridge": "^7.5.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3"
+  }
+}
